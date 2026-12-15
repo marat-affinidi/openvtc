@@ -43,6 +43,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   was moved or deleted, it replaced the first account's secret, which could then no longer be
   opened. Setup now refuses, before the setup DID is minted, when the credential store holds
   an entry for the profile and no config file matches it, or when the store cannot be read.
+  The second refusal names both causes: a locked store, or an entry another program wrote
+  that the OS was not allowed to show. A line now announces the OS prompt before the check.
 
 - **First-time setup no longer stops at "This Trust Context is already in use"**
   ([#632](https://github.com/OpenVTC/openvtc/issues/632)). The context probe counted every
