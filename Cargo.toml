@@ -220,3 +220,17 @@ strip = "symbols"
 # No `[patch.crates-io]`: everything resolves from crates.io. A git patch also
 # needs a matching `allow-git` entry in `deny.toml` (`unknown-git = "deny"`), and
 # a note on what has to happen for both to be removed again.
+
+# LOCAL TRIAL ONLY, do not merge: vta-sdk 0.106.0 plus one fix, from a local
+# checkout. Its path-only siblings come from the same tree so the graph keeps
+# one copy of each.
+[patch.crates-io]
+vta-sdk = { path = "../vti-tsp-inbox-0106/vta-sdk" }
+vta-signing = { path = "../vti-tsp-inbox-0106/vta-signing" }
+vti-specs = { path = "../vti-tsp-inbox-0106/vti-specs" }
+vti-specs-core = { path = "../vti-tsp-inbox-0106/vti-specs-core" }
+vti-specs-hcp = { path = "../vti-tsp-inbox-0106/vti-specs-hcp" }
+vti-specs-rooms = { path = "../vti-tsp-inbox-0106/vti-specs-rooms" }
+vti-specs-vta = { path = "../vti-tsp-inbox-0106/vti-specs-vta" }
+vti-specs-vtc = { path = "../vti-tsp-inbox-0106/vti-specs-vtc" }
+vti-specs-vtn = { path = "../vti-tsp-inbox-0106/vti-specs-vtn" }
