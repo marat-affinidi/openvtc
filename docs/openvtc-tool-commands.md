@@ -109,6 +109,10 @@ with no config file here (another account owns it), or when the credential
 store cannot be read. Use another `--profile`, or run from the place that has
 that account's config file.
 
+The store cannot be read when it is locked, and also when it holds an entry for
+the profile that another program wrote and the OS prompt to allow access was
+not answered or was denied. Run again and allow the prompt to learn which.
+
 | Option | Description |
 | --- | --- |
 | `--vta-did <DID>` | Create a new account on this VTA. |
