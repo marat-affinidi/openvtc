@@ -23,6 +23,7 @@ use openvtc_core::{
     config::{Config, KeyBackend, UnlockCode, public_config::PublicConfig},
     context_probe::ProbeOutcome,
     errors::OpenVTCError,
+    secure_store::EntryStatus,
 };
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -293,12 +294,39 @@ fn next_step(profile: &str) -> String {
 
 /// Setup writes a fresh profile; overwriting one silently is not headless-safe.
 fn refuse_existing_profile(profile: &str) -> Result<()> {
-    match PublicConfig::load(profile) {
-        Err(OpenVTCError::ConfigNotFound(_, _)) => Ok(()),
-        Ok(_) => {
-            bail!("profile `{profile}` already exists. Use another --profile, or remove it first.")
-        }
+    let config_exists = match PublicConfig::load(profile) {
+        Err(OpenVTCError::ConfigNotFound(_, _)) => false,
+        Ok(_) => true,
         Err(e) => bail!("profile `{profile}` exists but cannot be read ({e}); not overwriting it"),
+    };
+    refuse_occupied_profile(profile, config_exists, || {
+        openvtc_core::secure_store::probe(profile).status
+    })
+}
+
+/// The decision behind [`refuse_existing_profile`]. `entry` is asked only when
+/// there is no config file, as reading the store can prompt the user.
+fn refuse_occupied_profile(
+    profile: &str,
+    config_exists: bool,
+    entry: impl FnOnce() -> EntryStatus,
+) -> Result<()> {
+    if config_exists {
+        bail!("profile `{profile}` already exists. Use another --profile, or remove it first.");
+    }
+    match entry() {
+        EntryStatus::Missing => Ok(()),
+        EntryStatus::Present => bail!(
+            "the credential store already holds a secret for profile `{profile}`, but there is \
+             no config file for it here. Setup would replace that secret, and the account it \
+             belongs to could no longer be opened. Nothing was sent to the VTA. Use another \
+             --profile, or run from the place that has that account's config file."
+        ),
+        EntryStatus::Unavailable(why) => bail!(
+            "couldn't check the credential store for profile `{profile}` ({why}), so setup \
+             cannot tell whether it would replace another account's secret. Nothing was sent \
+             to the VTA. Unlock your login keychain / keyring and retry."
+        ),
     }
 }
 
@@ -329,6 +357,36 @@ fn print_messages(messages: &[MessageType]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn occupied_profile_is_refused_before_anything_is_sent() {
+        let unavailable = EntryStatus::Unavailable("keychain is locked".to_string());
+        // (config file, credential store entry, what the refusal must say)
+        let cases = [
+            (false, EntryStatus::Missing, None),
+            (false, EntryStatus::Present, Some("already holds a secret")),
+            (false, unavailable, Some("keychain is locked")),
+            (true, EntryStatus::Missing, Some("already exists")),
+            (true, EntryStatus::Present, Some("already exists")),
+        ];
+        for (config_exists, entry, refusal) in cases {
+            let label = format!("config={config_exists} entry={entry:?}");
+            let outcome = refuse_occupied_profile("trial", config_exists, || entry);
+            match (outcome, refusal) {
+                (Ok(()), None) => {}
+                (Err(e), Some(want)) => {
+                    let text = e.to_string();
+                    assert!(text.contains(want), "{label}: {text}");
+                    assert!(text.contains("`trial`"), "{label}: {text}");
+                }
+                (outcome, _) => panic!("{label}: got {outcome:?}, wanted {refusal:?}"),
+            }
+        }
+
+        // With a config file the store is not read: no consent prompt.
+        let refused = refuse_occupied_profile("trial", true, || panic!("store was read"));
+        assert!(refused.is_err());
+    }
 
     #[test]
     fn headless_flags_parse() {
