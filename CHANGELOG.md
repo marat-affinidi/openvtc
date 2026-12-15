@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **Headless `openvtc setup` says what to run next.** After the summary it prints a `Next:`
+  line with the `openvtc community join` command, including `--profile` when the profile is
+  not the default.
+
 - **`openvtc community join --persona-path <PATH>`.** With `--new-persona`, the persona is
   minted at the `did:webvh` path you name instead of one the hosting server assigns.
 
