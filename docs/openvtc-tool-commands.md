@@ -102,6 +102,12 @@ There is no `setup import` subcommand.
 command for the VTA administrator to run, waits for the grant, then saves the
 account. It needs `--unlock-code-file`.
 
+It refuses, before anything is sent to the VTA, when the profile already has a
+config file, when the credential store holds a secret under the profile's name
+with no config file here (another account owns it), or when the credential
+store cannot be read. Use another `--profile`, or run from the place that has
+that account's config file.
+
 | Option | Description |
 | --- | --- |
 | `--vta-did <DID>` | Create a new account on this VTA. |
