@@ -23,6 +23,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the terminal itself, so it is asked when the unlock code is piped in on standard input.
   Without a terminal nothing changes, and `--accept-directory` still skips the question.
 
+- **`openvtc community join --persona-name <NAME>`.** Labels the persona only when the join
+  has to create one, so a script need not know whether the account already has a persona.
+  With one already there it is ignored and the persona used is named. `--persona-path` works
+  with it as with `--new-persona`.
+
+- **`openvtc community join --persona-path-from-name`.** The created persona's `did:webvh`
+  path is made from its label (`Alice.B_Smith` gives `alice-b-smith`). If the hosting server
+  says that path is taken, the join warns and tries `-2` to `-5` in turn, and reports the
+  path it used.
+
 - **`openvtc community join --persona-path <PATH>`.** With `--new-persona`, the persona is
   minted at the `did:webvh` path you name instead of one the hosting server assigns.
 
@@ -54,6 +64,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   run it again. Same for `e` in the TUI's Repos view. `did-git-sign disable` reads no
   credential and keeps the 30-second bound.
 
+- **Commit signing against a VTA with owner namespaces.** A VTA past vta-service 0.99
+  keeps a key in its creator's namespace (VTI-B084), so did-git-sign, which signs as a
+  credential of its own, no longer found the persona key the account created. openvtc now
+  asks the VTA who owns the key, names it with that owner when proving a signer, writes it
+  into did-git-sign's credentials (did-git-sign 0.45), and records it for identities set up
+  before.
+
 - **`openvtc community join` hears the community's answer over TSP.** The command sent the
   join request with one TSP relationship store and listened with another, so the verdict and
   the membership credential were discarded and the join stayed Pending after an administrator
@@ -84,6 +101,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   exports them as `context_probe::PERSONA_DID_METHODS`.
 
 ### Changed
+
+- **Dependencies move to the chrono-free stack generation, on didwebvh-rs 0.11.**
+  vta-sdk 0.106 → 0.111 (with vta-service 0.104, vta-backup 0.64,
+  vti-vetting-pcs 0.45, vti-voting 0.41 and vta-test-support 0.23), affinidi-tdk
+  0.53 → 0.55, affinidi-messaging-sdk 0.54 → 0.55, affinidi-data-integrity
+  0.10 → 0.11, affinidi-did-resolver-cache-sdk 0.10 → 0.11, didwebvh-rs 0.8.6
+  (yanked) → 0.11, trust-tasks-rs 0.44 → 0.46, trust-tasks-build 0.3 → 0.4,
+  dtg-credentials 0.17 → 0.18, and did-git-sign / vgi-core 0.43 → 0.45. These
+  APIs take `SystemTime`, `std::time::Duration` and `affinidi_time`'s
+  `Rfc3339Timestamp` / `Rfc3339Date` instead of chrono types; openvtc keeps
+  chrono inside and converts where it meets them (`openvtc_core::time_compat`),
+  so nothing OpenVTC has stored changes shape. A new Trust Task is stamped in
+  whole seconds. did:webvh logs now follow didwebvh-rs 0.11: an unknown
+  `parameters.method` is refused and every proof of a proof set is verified.
 
 - **Dependencies: `vta-sdk` 0.106, `vta-service` 0.99.** `did-git-sign` / `vgi-core` 0.43
   (the same VGI on `vta-sdk` 0.106); in tests `vta-test-support` 0.18, `vta-backup` 0.59,
