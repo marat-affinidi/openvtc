@@ -10359,6 +10359,8 @@ dependencies = [
 [[package]]
 name = "vta-sdk"
 version = "0.111.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2078913799ac4ca30c0e9034694cf1bf982a6e8edfc322413ebf97b3a62047c5"
 dependencies = [
  "affinidi-crypto",
  "affinidi-data-integrity",
@@ -10521,6 +10523,8 @@ dependencies = [
 [[package]]
 name = "vta-signing"
 version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ec62eaa1929a9dd003fb8d7f6743a33516a5f585d616dda90108c137d22fa36e"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek 3.0.0",
@@ -10795,6 +10799,8 @@ dependencies = [
 [[package]]
 name = "vti-specs"
 version = "0.31.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d39c27126ca9cf0b7c84e2a2f131469763e9070453244cc18eb141a5550eaae6"
 dependencies = [
  "trust-tasks-rs",
  "vti-specs-core",
@@ -10808,6 +10814,8 @@ dependencies = [
 [[package]]
 name = "vti-specs-core"
 version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2f6505c5b26ad4f800848f47c1bdca1e0cac84786fc6bfba6fdb4877d8c821dc"
 dependencies = [
  "trust-tasks-build",
  "trust-tasks-rs",
@@ -10816,6 +10824,8 @@ dependencies = [
 [[package]]
 name = "vti-specs-hcp"
 version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92cff584bc974f8d88496de475ab0a720455f9b6f359f5bd7333665b967fed4e"
 dependencies = [
  "trust-tasks-build",
  "trust-tasks-rs",
@@ -10824,6 +10834,8 @@ dependencies = [
 [[package]]
 name = "vti-specs-rooms"
 version = "0.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62fdd4ac027674cae68384ce01813f1b599b58a3b1da0a7b8ecc8490c3ef33b2"
 dependencies = [
  "trust-tasks-build",
  "trust-tasks-rs",
@@ -10832,6 +10844,8 @@ dependencies = [
 [[package]]
 name = "vti-specs-vta"
 version = "0.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "996e006e33d407cfbc2e6ba626c94403421e633e34eba413608c46a3c145542f"
 dependencies = [
  "trust-tasks-build",
  "trust-tasks-rs",
@@ -10840,6 +10854,8 @@ dependencies = [
 [[package]]
 name = "vti-specs-vtc"
 version = "0.14.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a5991c97d111050401e5e441558113d985c6fd76732af4f8b347e9e3a2bb69ee"
 dependencies = [
  "trust-tasks-build",
  "trust-tasks-rs",
@@ -10848,6 +10864,8 @@ dependencies = [
 [[package]]
 name = "vti-specs-vtn"
 version = "0.6.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "877c6e507d6077834db97c363e26b81f3e48a2e18026d9f80e9813fd210def7c"
 dependencies = [
  "trust-tasks-build",
  "trust-tasks-rs",

@@ -487,9 +487,6 @@ pub(crate) async fn handle_vta_start_provision(
             };
             match opened {
                 Ok(c) => {
-                    // The rotated DID is new to the mediator; over DIDComm the
-                    // connect opens its inbox, over TSP this does.
-                    c.provision_client_acl("openvtc").await;
                     state.setup.vta.authenticated = true;
                     state.setup.vta.admin_credential = Some(admin.clone());
                     state.setup.vta.messages.push(MessageType::Info(format!(
