@@ -115,6 +115,15 @@ openvtc -p profile-1 setup
 openvtc setup --vta-did did:webvh:... --unlock-code-file ./passphrase
 ```
 
+A failed headless setup ends its error with one line that says what happened to
+the VTA's one-time grant. `Grant not requested: …` means nothing was sent to the
+VTA: fix the cause and run again. `Grant not used: …` means the wait ran out
+before the setup DID was accepted. `Grant may have been used: …` means the VTA
+accepted a provisioning attempt, or could have: the context may already exist
+with an admin entry nothing uses, so the administrator grants the next request
+with the "existing context" command and may remove that entry. Every run prints
+a new setup DID, so a grant made for an earlier run is never reused.
+
 ## openvtc health
 
 Maps the messaging path between this client and a community. For every DID

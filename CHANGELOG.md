@@ -37,6 +37,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   admitted it. The sender and the listeners now share one store, as in the TUI. A join left
   Pending by this recovers when the command is run again with `--persona`.
 
+- **A failed headless setup says whether the VTA's grant was used.** `openvtc setup
+  --vta-did` could fail before anything was sent, while waiting for the grant, or after the
+  VTA had accepted it, and the error did not say which, so a retry could not tell whether a
+  new grant was needed. Every failure now ends with one line: `Grant not requested: …`,
+  `Grant not used: …` or `Grant may have been used: …`.
+
 - **First-time setup no longer stops at "This Trust Context is already in use"**
   ([#632](https://github.com/OpenVTC/openvtc/issues/632)). The context probe counted every
   DID in the context, including the `did:key` admin identity setup had just rotated into
