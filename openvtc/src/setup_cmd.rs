@@ -95,14 +95,9 @@ impl GrantState {
     fn closing_line(self) -> &'static str {
         match self {
             Self::NotRequested => "Grant not requested: nothing was sent to the VTA.",
-            Self::NotUsed => {
-                "Grant not used: the setup DID printed above was never used. A new run prints \
-                 a new request, and the administrator must grant that one."
-            }
+            Self::NotUsed => "Grant not used. A new run needs a new grant.",
             Self::MaybeUsed => {
-                "Grant may have been used: the VTA may now hold an admin entry for this \
-                 context that nothing uses. A new run prints a new request; the administrator \
-                 grants it with the \"existing context\" command and may remove the unused entry."
+                "Grant may have been used. A new run needs a new grant for the existing context."
             }
         }
     }
@@ -378,14 +373,11 @@ mod tests {
             ),
             (
                 GrantState::NotUsed,
-                "Grant not used: the setup DID printed above was never used. A new run prints \
-                 a new request, and the administrator must grant that one.",
+                "Grant not used. A new run needs a new grant.",
             ),
             (
                 GrantState::MaybeUsed,
-                "Grant may have been used: the VTA may now hold an admin entry for this \
-                 context that nothing uses. A new run prints a new request; the administrator \
-                 grants it with the \"existing context\" command and may remove the unused entry.",
+                "Grant may have been used. A new run needs a new grant for the existing context.",
             ),
         ];
         for (state, line) in cases {
