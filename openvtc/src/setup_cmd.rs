@@ -238,7 +238,10 @@ async fn run_steps(args: &ArgMatches, profile: &str, grant: &mut GrantState) -> 
             ProvisionFailure::NotAuthorised | ProvisionFailure::Unreachable => {
                 if Instant::now() + pause > deadline {
                     print_messages(&state.setup.vta.messages);
-                    bail!("timed out after {}s waiting for the VTA grant.", wait.as_secs());
+                    bail!(
+                        "timed out after {}s waiting for the VTA grant.",
+                        wait.as_secs()
+                    );
                 }
                 let why = if failure == ProvisionFailure::Unreachable {
                     "VTA not reachable yet"
