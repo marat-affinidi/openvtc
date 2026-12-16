@@ -12,7 +12,7 @@ use affinidi_tdk::TDK;
 use affinidi_tdk::didcomm::Message;
 use anyhow::{Context, Result, anyhow, bail};
 use chrono::Utc;
-use clap::{Arg, ArgMatches, Command};
+use clap::{Arg, ArgGroup, ArgMatches, Command};
 use openvtc_core::config::{
     Config, PeerTransports, PersonaDIDKeys,
     account::{CommunityStatus, PersonaId},
@@ -43,6 +43,8 @@ const POLL_FIRST: Duration = Duration::from_secs(30);
 const POLL_EVERY: Duration = Duration::from_secs(20);
 /// Label for a persona created when the account has none.
 const DEFAULT_PERSONA_LABEL: &str = "member";
+/// The options that label a persona this join creates; one at most.
+const CREATED_PERSONA: &str = "created-persona";
 
 /// The `community join` subcommand's definition.
 pub fn command() -> Command {
@@ -54,7 +56,9 @@ pub fn command() -> Command {
              With --invitation (before or after `join`) the invitation credential \
              (VIC) is presented; without one this is an open request the community's moderators decide. The \
              persona is --persona, else the only persona in the account, else a new \
-             one (named by --new-persona, at --persona-path when given). On admission the membership credentials \
+             one. --new-persona always creates one; --persona-name names the one \
+             created only when the account has none, and is ignored otherwise. A \
+             created persona is at --persona-path when given. On admission the membership credentials \
              are stored and the account saved. A community that publishes what its \
              member directory shows about members has it printed first; the request \
              is only sent with --accept-directory naming that statement's digest. \
@@ -74,14 +78,22 @@ pub fn command() -> Command {
                 .long("new-persona")
                 .value_name("NAME")
                 .help("Create a new persona with this label and join as it"),
+            Arg::new("persona-name")
+                .long("persona-name")
+                .value_name("NAME")
+                .conflicts_with("persona")
+                .help(
+                    "Label for the persona if this join has to create one; ignored when \
+                     the account already has a persona",
+                ),
             Arg::new("persona-path")
                 .long("persona-path")
                 .value_name("PATH")
-                .requires("new-persona")
+                .requires(CREATED_PERSONA)
                 .value_parser(openvtc_core::config::did::explicit_path_mode)
                 .help(
-                    "The new persona's did:webvh path, e.g. `alice`, instead of one the \
-                     hosting server assigns",
+                    "The created persona's did:webvh path, e.g. `alice`, instead of one \
+                     the hosting server assigns",
                 ),
             Arg::new("accept-directory")
                 .long("accept-directory")
@@ -97,6 +109,7 @@ pub fn command() -> Command {
                 .value_parser(headless::parse_wait)
                 .help("How long to wait for the verdict, e.g. 90s, 30m, 2h"),
         ])
+        .group(ArgGroup::new(CREATED_PERSONA).args(["new-persona", "persona-name"]))
 }
 
 /// Run `openvtc community join`. `vic` is the global `--invitation`, already verified
@@ -132,6 +145,7 @@ pub async fn run(args: &ArgMatches, deferred: DeferredLoad, vic: Option<Value>) 
             vic,
             args.get_one::<String>("persona").map(String::as_str),
             args.get_one::<String>("new-persona").map(String::as_str),
+            args.get_one::<String>("persona-name").map(String::as_str),
             args.get_one::<WebvhPathMode>("persona-path")
                 .cloned()
                 .unwrap_or_default(),
@@ -164,6 +178,7 @@ impl Job<'_> {
         vic: Option<Value>,
         persona_arg: Option<&str>,
         new_persona: Option<&str>,
+        persona_name: Option<&str>,
         path_mode: WebvhPathMode,
         accepted_directory: Option<&str>,
         wait: Duration,
@@ -172,7 +187,8 @@ impl Job<'_> {
         step(format!("Reading {vtc_did}'s requirements"));
         self.learn_requirements(config).await?;
 
-        let pick = self.pick_persona(config, vic.as_ref(), persona_arg, new_persona)?;
+        let pick =
+            Self::pick_persona(config, vic.as_ref(), persona_arg, new_persona, persona_name)?;
         if let Pick::Existing(persona_id) = pick {
             let persona_did = persona_did(config, persona_id)?;
             let status = config
@@ -325,14 +341,24 @@ impl Job<'_> {
     }
 
     /// `--new-persona`, `--persona`, else the invitation's subject, else the
-    /// only persona, else a new one. Nothing is minted here.
+    /// only persona, else a new one labelled `persona_name` or the default.
+    /// Nothing is minted here.
     fn pick_persona(
-        &self,
         config: &Config,
         vic: Option<&Value>,
         persona_arg: Option<&str>,
         new_persona: Option<&str>,
+        persona_name: Option<&str>,
     ) -> Result<Pick> {
+        let existing = |persona_id: PersonaId| {
+            if persona_name.is_some() {
+                progress(format!(
+                    "--persona-name is not used: joining as the existing persona {}",
+                    describe_persona(config, persona_id)
+                ));
+            }
+            Pick::Existing(persona_id)
+        };
         if let Some(label) = new_persona {
             return Ok(Pick::New(label.to_string()));
         }
@@ -343,7 +369,7 @@ impl Job<'_> {
             return config
                 .account
                 .persona_id_for_did(subject)
-                .map(Pick::Existing)
+                .map(existing)
                 .ok_or_else(|| {
                     anyhow!(
                         "the invitation names {subject}, which is not one of your personas; \
@@ -353,10 +379,12 @@ impl Job<'_> {
         }
         let mut ids = config.account.personas.keys().copied();
         match (ids.next(), ids.next()) {
-            (Some(only), None) => Ok(Pick::Existing(only)),
+            (Some(only), None) => Ok(existing(only)),
             (None, _) => {
                 progress("no persona yet; one is created for the join");
-                Ok(Pick::New(DEFAULT_PERSONA_LABEL.to_string()))
+                Ok(Pick::New(
+                    persona_name.unwrap_or(DEFAULT_PERSONA_LABEL).to_string(),
+                ))
             }
             (Some(_), Some(_)) => bail!(
                 "this account has several personas; choose one with --persona. {}",
@@ -764,6 +792,7 @@ impl Job<'_> {
 }
 
 /// The persona a join goes out as.
+#[derive(Debug, PartialEq)]
 enum Pick {
     Existing(PersonaId),
     /// One to mint, with this label, once nothing else stops the join.
@@ -777,6 +806,18 @@ fn persona_did(config: &Config, persona_id: PersonaId) -> Result<String> {
         .get(&persona_id)
         .map(|p| p.did.clone())
         .ok_or_else(|| anyhow!("the chosen persona is not in the account"))
+}
+
+/// A persona's label and DID, for a line that names it.
+fn describe_persona(config: &Config, persona_id: PersonaId) -> String {
+    match config.account.personas.get(&persona_id) {
+        Some(p) => format!(
+            "{} ({})",
+            p.label.as_deref().unwrap_or("(unlabelled)"),
+            p.did
+        ),
+        None => "(unknown)".to_string(),
+    }
 }
 
 /// Whether the community has acknowledged the pending request.
@@ -843,6 +884,49 @@ mod tests {
         messaging.shutdown().await;
     }
 
+    /// `--persona-name` labels the persona a join creates, and only that one.
+    #[test]
+    fn persona_name_labels_only_a_created_persona() {
+        use crate::state_handler::dispatch_util::test_config;
+        use openvtc_core::config::account::PersonaRecord;
+
+        for held in 0..3 {
+            let mut config = test_config();
+            let ids: Vec<PersonaId> = (0..held)
+                .map(|n| {
+                    let persona_id = PersonaId::new();
+                    config.account.personas.insert(
+                        persona_id,
+                        PersonaRecord {
+                            extra: serde_json::Map::new(),
+                            persona_id,
+                            did: format!("did:webvh:scid:example.com:p{n}"),
+                            did_document: None,
+                            did_locator: None,
+                            key_refs: vec![],
+                            mediator_did: None,
+                            origin_context_id: String::new(),
+                            created_at: Utc::now(),
+                            label: Some(format!("p{n}")),
+                        },
+                    );
+                    persona_id
+                })
+                .collect();
+            for name in [None, Some("alice")] {
+                let pick = Job::pick_persona(&config, None, None, None, name);
+                match (held, pick) {
+                    (0, Ok(pick)) => {
+                        assert_eq!(pick, Pick::New(name.unwrap_or("member").to_string()))
+                    }
+                    (1, Ok(pick)) => assert_eq!(pick, Pick::Existing(ids[0])),
+                    (2, Err(e)) => assert!(e.to_string().contains("--persona"), "{e}"),
+                    (held, other) => panic!("{held} personas, name {name:?}: {other:?}"),
+                }
+            }
+        }
+    }
+
     #[test]
     fn join_command_parses() {
         let m = command()
@@ -890,6 +974,16 @@ mod tests {
             path(&["--persona-path", "alice"]).is_err(),
             "a path names a new persona only"
         );
+        assert_eq!(
+            path(&["--persona-name", "b", "--persona-path", "alice"]).expect("valid"),
+            Some(WebvhPathMode::Explicit("alice".to_string()))
+        );
+        for other in ["--persona", "--new-persona"] {
+            assert!(
+                path(&["--persona-name", "b", other, "a"]).is_err(),
+                "--persona-name and {other} conflict"
+            );
+        }
         let m = crate::cli::cli()
             .try_get_matches_from(["openvtc", "community", "join", "did:webvh:x:y"])
             .expect("valid");

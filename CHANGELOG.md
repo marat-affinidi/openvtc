@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **`openvtc community join --persona-name <NAME>`.** Labels the persona only when the join
+  has to create one, so a script need not know whether the account already has a persona.
+  With one already there it is ignored and the persona used is named. `--persona-path` works
+  with it as with `--new-persona`.
+
 - **`openvtc community join --persona-path <PATH>`.** With `--new-persona`, the persona is
   minted at the `did:webvh` path you name instead of one the hosting server assigns.
 
