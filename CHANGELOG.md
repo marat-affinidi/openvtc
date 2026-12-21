@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **`openvtc setup --vta-did … --json`.** For a program driving headless setup. Standard
+  output carries one JSON object per line: `grant_needed` (the setup DID, the context and both
+  PNM commands), `done` (the saved account) or `failed` (the message, and `grant` as
+  `not_requested`, `not_used` or `maybe_used`). Steps are not narrated; warnings and the error
+  still go to standard error.
+
 - **`openvtc setup --vta-did … --transport <tsp|didcomm|rest>`.** Headless setup can pin
   provisioning to one transport, as the wizard already can. Provisioning spends the one-time
   grant, and `rest` is a single request and response that does not depend on a mediator
@@ -101,6 +107,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   exports them as `context_probe::PERSONA_DID_METHODS`.
 
 ### Changed
+
+- **Headless `openvtc setup` addresses the grant request to the VTA admin.** It printed two
+  PNM commands and left the choice between them to the person setting up, who cannot know
+  whether the Trust Context exists. It now prints one block to send on: the command for a new
+  context, then the one to use only if PNM says the context already exists.
 
 - **Dependencies move to the chrono-free stack generation, on didwebvh-rs 0.11.**
   vta-sdk 0.106 → 0.111 (with vta-service 0.104, vta-backup 0.64,

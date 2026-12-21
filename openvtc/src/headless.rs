@@ -2,6 +2,7 @@
 //! `signing`) share: loading the account, the persona's mediator socket, the
 //! `--persona` and `--wait` arguments, and progress output.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use affinidi_tdk::TDK;
@@ -339,14 +340,30 @@ pub fn save(config: &Config, profile: &str) -> Result<()> {
         .context("failed to save the account")
 }
 
+/// Set by `--json`: the caller reads events, so steps and their detail are not narrated.
+static JSON_OUTPUT: AtomicBool = AtomicBool::new(false);
+
+pub fn set_json_output() {
+    JSON_OUTPUT.store(true, Ordering::Relaxed);
+}
+
+/// One event of a `--json` run, as a line on standard output.
+pub fn emit(event: serde_json::Value) {
+    println!("{event}");
+}
+
 /// A step of the run.
 pub fn step(line: impl std::fmt::Display) {
-    eprintln!("{} {line}", style("•").themed(CLI_INFO));
+    if !JSON_OUTPUT.load(Ordering::Relaxed) {
+        eprintln!("{} {line}", style("•").themed(CLI_INFO));
+    }
 }
 
 /// Detail under a step.
 pub fn progress(line: impl std::fmt::Display) {
-    eprintln!("  {}", style(line).dim());
+    if !JSON_OUTPUT.load(Ordering::Relaxed) {
+        eprintln!("  {}", style(line).dim());
+    }
 }
 
 pub fn warn(line: impl std::fmt::Display) {
