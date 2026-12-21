@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- **`openvtc setup --vta-did … --json`.** For a program driving headless setup. Standard
+  output carries one JSON object per line: `grant_needed` (the setup DID, the context and both
+  PNM commands), `done` (the saved account) or `failed` (the message, and `grant` as
+  `not_requested`, `not_used` or `maybe_used`). Steps are not narrated; warnings and the error
+  still go to standard error.
+
 - **`openvtc setup --vta-did … --transport <tsp|didcomm|rest>`.** Headless setup can pin
   provisioning to one transport, as the wizard already can. Provisioning spends the one-time
   grant, and `rest` is a single request and response that does not depend on a mediator

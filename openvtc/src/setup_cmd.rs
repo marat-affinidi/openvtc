@@ -25,6 +25,7 @@ use openvtc_core::{
     errors::OpenVTCError,
     secure_store::EntryStatus,
 };
+use serde_json::json;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
@@ -83,6 +84,15 @@ pub fn args() -> Vec<Arg> {
                  the one-time grant; `rest` is a single request and response that \
                  does not depend on a mediator delivering the reply.",
             ),
+        Arg::new("json")
+            .long("json")
+            .requires("vta-did")
+            .action(clap::ArgAction::SetTrue)
+            .help(
+                "Headless setup: for a program driving setup. Standard output \
+                 carries one JSON object per line (`event` is `grant_needed`, \
+                 `done` or `failed`) and progress is not narrated.",
+            ),
     ]
 }
 
@@ -125,6 +135,15 @@ impl GrantState {
         }
     }
 
+    /// As the `failed` event of `--json` names it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::NotRequested => "not_requested",
+            Self::NotUsed => "not_used",
+            Self::MaybeUsed => "maybe_used",
+        }
+    }
+
     /// The state a failed provisioning attempt leaves.
     fn after_attempt(failure: ProvisionFailure) -> Self {
         match failure {
@@ -136,8 +155,17 @@ impl GrantState {
 
 /// Run the headless setup. The caller holds the profile lock.
 pub async fn run(args: &ArgMatches, profile: &str) -> Result<()> {
+    let json = args.get_flag("json");
+    if json {
+        headless::set_json_output();
+    }
     let mut grant = GrantState::NotRequested;
     let result = run_steps(args, profile, &mut grant).await;
+    if let (true, Err(e)) = (json, &result) {
+        headless::emit(
+            json!({"event": "failed", "message": format!("{e:#}"), "grant": grant.name()}),
+        );
+    }
     // Debug form keeps the cause chain as it printed before.
     result.map_err(|e| anyhow::anyhow!("{e:?}\n\n{}", grant.closing_line()))
 }
@@ -202,14 +230,25 @@ async fn run_steps(args: &ArgMatches, profile: &str, grant: &mut GrantState) -> 
     // The admin, not the person setting up, knows whether the context exists:
     // PNM tells them, so both commands go to them as one block.
     let pnm = PnmCommands::for_did(&setup_did, &context_id);
-    println!();
-    println!("Send this to your VTA admin. The grant lasts 1 hour and works once.");
-    println!();
-    println!("{}", pnm.create_context);
-    println!();
-    println!("# only if PNM says context `{context_id}` already exists:");
-    println!("{}", pnm.grant_existing);
-    println!();
+    let json = args.get_flag("json");
+    if json {
+        headless::emit(json!({
+            "event": "grant_needed",
+            "setup_did": setup_did,
+            "context": context_id,
+            "create_context": pnm.create_context,
+            "grant_existing": pnm.grant_existing,
+        }));
+    } else {
+        println!();
+        println!("Send this to your VTA admin. The grant lasts 1 hour and works once.");
+        println!();
+        println!("{}", pnm.create_context);
+        println!();
+        println!("# only if PNM says context `{context_id}` already exists:");
+        println!("{}", pnm.grant_existing);
+        println!();
+    }
 
     // 4. Poll provisioning until the grant appears (the wizard's step-2 retry).
     step(format!("Waiting up to {}s for the grant", wait.as_secs()));
@@ -304,6 +343,20 @@ async fn run_steps(args: &ArgMatches, profile: &str, grant: &mut GrantState) -> 
         bail!("the saved account does not match what setup created");
     }
 
+    let transport = state.setup.vta.protocol.map(|p| p.label());
+    if json {
+        headless::emit(json!({
+            "event": "done",
+            "profile": profile,
+            "vta_did": loaded.account.vta_did,
+            "context": loaded.account.top_context_id,
+            "admin_did": saved_admin,
+            "mediator_did": saved_mediator,
+            "transport": transport,
+        }));
+        return Ok(());
+    }
+
     println!();
     println!("Setup complete (profile `{profile}`).");
     println!("  VTA:         {}", loaded.account.vta_did);
@@ -312,8 +365,8 @@ async fn run_steps(args: &ArgMatches, profile: &str, grant: &mut GrantState) -> 
     if let Some(med) = saved_mediator {
         println!("  Mediator:    {med}");
     }
-    if let Some(p) = state.setup.vta.protocol {
-        println!("  Transport:   {}", p.label());
+    if let Some(t) = transport {
+        println!("  Transport:   {t}");
     }
     println!("  Persona:     none yet — one is minted when you join a community");
     println!();
