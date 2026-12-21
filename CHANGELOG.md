@@ -78,6 +78,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Headless `openvtc setup` addresses the grant request to the VTA admin.** It printed two
+  PNM commands and left the choice between them to the person setting up, who cannot know
+  whether the Trust Context exists. It now prints one block to send on: the command for a new
+  context, then the one to use only if PNM says the context already exists.
+
 - **Dependencies move to the chrono-free stack generation, on didwebvh-rs 0.11.**
   vta-sdk 0.106 → 0.111 (with vta-service 0.104, vta-backup 0.64,
   vti-vetting-pcs 0.45, vti-voting 0.41 and vta-test-support 0.23), affinidi-tdk

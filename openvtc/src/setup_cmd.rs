@@ -199,19 +199,16 @@ async fn run_steps(args: &ArgMatches, profile: &str, grant: &mut GrantState) -> 
     }
 
     // 3. What the "ask your admin" page shows.
-    println!();
-    println!("Setup DID: {setup_did}");
-    println!();
+    // The admin, not the person setting up, knows whether the context exists:
+    // PNM tells them, so both commands go to them as one block.
     let pnm = PnmCommands::for_did(&setup_did, &context_id);
-    println!("Ask the VTA admin to run this in their PNM session (new context):");
+    println!();
+    println!("Send this to your VTA admin. The grant lasts 1 hour and works once.");
     println!();
     println!("{}", pnm.create_context);
     println!();
-    println!("If context `{context_id}` already exists, use instead:");
-    println!();
+    println!("# only if PNM says context `{context_id}` already exists:");
     println!("{}", pnm.grant_existing);
-    println!();
-    println!("The grant lasts 1 hour and the setup DID can use it once.");
     println!();
 
     // 4. Poll provisioning until the grant appears (the wizard's step-2 retry).
